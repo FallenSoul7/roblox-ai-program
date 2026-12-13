@@ -1,0 +1,6 @@
+key.txt
+gemini.txt
+assets/
+*.glb
+*.png
+model.lua.txt
