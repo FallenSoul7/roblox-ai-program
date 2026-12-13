@@ -134,4 +134,140 @@ if CONFIG.GROQ_KEY == "" then
 else
     out("ready", Color3.fromRGB(120, 255, 160))
 end
+
+-- ============================ Compact AI chat bar ============================
+
+-- A second, wide+short bar that acts as a chat toggle. Clicking "Chat" opens
+-- a command input box; submitting runs the command through the existing
+-- execute(cmd) path. A "Bring" button teleports the avatar root in front of
+-- the camera. The "X" button removes the UI entirely.
+
+local function bringAvatar()
+	local cam = workspace.CurrentCamera
+	if not rig or not rig.root or not cam then return end
+	rig.root.CFrame = cam.CFrame * CFrame.new(0, 0, -8)
+end
+
+local barGui = Instance.new("ScreenGui")
+barGui.Name = "AIChatBar"
+barGui.ResetOnSpawn = false
+barGui.Parent = (gethui and gethui()) or Players.LocalPlayer:WaitForChild("PlayerGui")
+
+local bar = Instance.new("Frame")
+bar.Name = "Bar"
+bar.Size = UDim2.fromOffset(420, 40)
+bar.Position = UDim2.new(0.5, -210, 0, 10)
+bar.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+bar.BackgroundTransparency = 0.1
+bar.BorderSizePixel = 0
+bar.Active = true
+bar.Parent = barGui
+Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 8)
+
+local function barBtn(name, text, x, bg)
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.Size = UDim2.fromOffset(94, 30)
+	b.Position = UDim2.new(0, x, 0.5, -15)
+	b.Text = text
+	b.TextColor3 = Color3.fromRGB(230, 230, 240)
+	b.TextSize = 13
+	b.Font = Enum.Font.Code
+	b.BackgroundColor3 = bg or Color3.fromRGB(28, 28, 36)
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = false
+	b.Parent = bar
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+	return b
+end
+
+local chatBtn = barBtn("Chat", "Chat", 10)
+local bringBtn = barBtn("Bring", "Bring", 112)
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Name = "Close"
+closeBtn.Size = UDim2.fromOffset(28, 28)
+closeBtn.Position = UDim2.new(1, -36, 0.5, -14)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+closeBtn.TextSize = 14
+closeBtn.Font = Enum.Font.Code
+closeBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
+closeBtn.BorderSizePixel = 0
+closeBtn.AutoButtonColor = false
+closeBtn.Parent = bar
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
+
+-- Chat input panel (shown when Chat is pressed).
+local input = Instance.new("Frame")
+input.Name = "Input"
+input.Size = UDim2.fromOffset(420, 72)
+input.Position = UDim2.new(0.5, -210, 0, 58)
+input.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+input.BackgroundTransparency = 0.1
+input.BorderSizePixel = 0
+input.Visible = false
+input.Parent = barGui
+Instance.new("UICorner", input).CornerRadius = UDim.new(0, 8)
+
+local box2 = Instance.new("TextBox")
+box2.Name = "Box"
+box2.Size = UDim2.new(1, -102, 0, 32)
+box2.Position = UDim2.new(0, 10, 0, 12)
+box2.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
+box2.BorderSizePixel = 0
+box2.Font = Enum.Font.Code
+box2.TextSize = 13
+box2.TextColor3 = Color3.fromRGB(230, 230, 240)
+box2.PlaceholderText = "command..."
+box2.ClearTextOnFocus = false
+box2.Parent = input
+Instance.new("UICorner", box2).CornerRadius = UDim.new(0, 6)
+
+local send = Instance.new("TextButton")
+send.Name = "Send"
+send.Size = UDim2.fromOffset(86, 32)
+send.Position = UDim2.new(1, -96, 0, 12)
+send.Text = "Send"
+send.TextColor3 = Color3.fromRGB(230, 230, 240)
+send.TextSize = 13
+send.Font = Enum.Font.Code
+send.BackgroundColor3 = Color3.fromRGB(110, 190, 255)
+send.BorderSizePixel = 0
+send.AutoButtonColor = false
+send.Parent = input
+Instance.new("UICorner", send).CornerRadius = UDim.new(0, 6)
+
+local open = false
+local function setInput(v)
+	open = v
+	input.Visible = v
+	if v then box2:CaptureFocus() end
+end
+
+chatBtn.MouseButton1Click:Connect(function()
+	setInput(not open)
+end)
+
+send.MouseButton1Click:Connect(function()
+	local t = box2.Text
+	box2.Text = ""
+	if t ~= "" then task.spawn(execute, t) end
+	setInput(false)
+end)
+
+box2.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		local t = box2.Text
+		box2.Text = ""
+		if t ~= "" then task.spawn(execute, t) end
+		setInput(false)
+	end
+end)
+
+bringBtn.MouseButton1Click:Connect(bringAvatar)
+
+closeBtn.MouseButton1Click:Connect(function()
+	barGui:Destroy()
+end)
 EOF
